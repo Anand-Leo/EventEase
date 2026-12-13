@@ -1,1 +1,109 @@
 @import "tailwindcss";
+
+:root {
+    font-family: 'Inter', 'Segoe UI', sans-serif;
+    color: #f8fafc;
+    background: #0b0a12;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-width: 320px;
+    min-height: 100vh;
+}
+
+button {
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+button:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+input, select {
+    outline: none;
+}
+
+a {
+    text-decoration: none;
+}
+
+::selection {
+    background: #7c3aed;
+    color: white;
+}
+
+::-webkit-scrollbar {
+    width: 7px;
+}
+
+::-webkit-scrollbar-track {
+    background: #0b0a12;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #37304a;
+    border-radius: 10px;
+}
+
+.input-field {
+    width: 100%;
+    padding: 13px 15px;
+    border: 1px solid #302b40;
+    border-radius: 10px;
+    background: #15131f;
+    color: #f8fafc;
+    transition: border-color 0.2s;
+}
+
+.input-field:focus {
+    border-color: #8b5cf6;
+    box-shadow: 0 0 0 3px #8b5cf620;
+}
+
+.input-field::placeholder {
+    color: #777286;
+}
+
+.primary-btn {
+    background: linear-gradient(135deg, #7c3aed, #9333ea);
+    color: white;
+    padding: 12px 22px;
+    border-radius: 10px;
+    font-weight: 600;
+}
+
+.primary-btn:hover:not(:disabled) {
+    box-shadow: 0 5px 25px #7c3aed40;
+    transform: translateY(-1px);
+}
+
+.glass-card {
+    background: #15131f;
+    border: 1px solid #292536;
+    border-radius: 18px;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.fade-in {
+    animation: fadeIn 0.4s ease-out;
+}

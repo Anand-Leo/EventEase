@@ -1,21 +1,14 @@
 const express = require('express');
+const cors = require('cors');
+const authRoutes = require('./routes/auth');
 
 const app = express();
 
+// Middleware
+app.use(cors());
 app.use(express.json());
 
-app.post('/api/auth/register', (req, res) => {
-    const { name, email, password } = req.body;
-
-    if (!name || !email || !password) {
-        return res.status(400).json({
-            message: 'All fields are required'
-        });
-    }
-
-    return res.status(501).json({
-        message: 'Registration not implemented yet'
-    });
-});
+// Authentication routes
+app.use('/api/auth', authRoutes);
 
 module.exports = app;

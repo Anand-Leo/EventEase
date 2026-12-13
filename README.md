@@ -338,6 +338,8 @@ The production build is generated in the `frontend/dist` directory.
 
 ChatGPT by OpenAI.
 
+**AI Co-authorship Note:** All AI-assisted commits use the co-author email format specified in the assessment guidelines. GitHub may associate this email address with an existing account (@ai, Andrey Sitnik). The AI tool used for this project was ChatGPT by OpenAI, not the individual associated with that GitHub account.
+
 ### How AI Was Used
 
 ChatGPT assisted with:

@@ -290,25 +290,36 @@ The production build is generated in the `frontend/dist` directory.
 
 ## Application Screenshots
 
-### Login
+### Login Page
+![Login](screenshots/01-login.png)
 
-![Login](screenshots/login.png)
+### Registration Page
+![Registration](screenshots/02-register.png)
 
 ### Event Discovery Dashboard
+![Dashboard](screenshots/03-dashboard.png)
 
-![Dashboard](screenshots/dashboard.png)
+### Advanced Search and Filters
+![Search Filters](screenshots/04-search-filter.png)
 
 ### Ticket Booking
-
-![Booking](screenshots/booking.png)
+![Booking](screenshots/05-booking.png)
 
 ### My Tickets
-
-![My Tickets](screenshots/my-tickets.png)
+![My Tickets](screenshots/06-my-tickets.png)
 
 ### Administrator Dashboard
+![Admin Dashboard](screenshots/07-admin-dashboard.png)
 
-![Admin Dashboard](screenshots/admin-dashboard.png)
+### Create Event
+![Create Event](screenshots/08-create-event.png)
+
+### Administrator Booking Records
+![Admin Bookings](screenshots/09-admin-bookings.png)
+
+### Mobile Responsive View
+![Mobile View](screenshots/10-mobile-view.png)
+
 
 ## Security Measures
 

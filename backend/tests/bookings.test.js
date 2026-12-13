@@ -245,4 +245,182 @@ describe('Ticket Booking API', () => {
         expect(availableSeats()).toBe(8);
     });
 
+
+});
+describe('Additional Business Rules', () => {
+
+    test('rejects duplicate event code during update', async () => {
+        const created = await request(app)
+            .post('/api/events')
+            .set('Authorization', `Bearer ${adminToken}`)
+            .send({
+                ...eventData,
+                event_code: 'EVT200'
+            });
+
+        expect(created.statusCode).toBe(201);
+
+        const response = await request(app)
+            .put(`/api/events/${eventId}`)
+            .set('Authorization', `Bearer ${adminToken}`)
+            .send({ event_code: 'EVT200' });
+
+        expect(response.statusCode).toBe(409);
+    });
+
+    test('normal user cannot update events', async () => {
+        const response = await request(app)
+            .put(`/api/events/${eventId}`)
+            .set('Authorization', `Bearer ${userToken}`)
+            .send({ name: 'Unauthorized update' });
+
+        expect(response.statusCode).toBe(403);
+    });
+
+    test('normal user cannot delete events', async () => {
+        const response = await request(app)
+            .delete(`/api/events/${eventId}`)
+            .set('Authorization', `Bearer ${userToken}`);
+
+        expect(response.statusCode).toBe(403);
+    });
+
+    test.each([0, -5, 1.5, '10'])(
+        'rejects invalid additional seats: %s',
+        async (seats) => {
+            const response = await request(app)
+                .post(`/api/events/${eventId}/add-seats`)
+                .set('Authorization', `Bearer ${adminToken}`)
+                .send({ seats });
+
+            expect(response.statusCode).toBe(400);
+            expect(availableSeats()).toBe(10);
+        }
+    );
+
+    test('prevents concurrent overbooking', async () => {
+        const responses = await Promise.all([
+            book(7),
+            book(7)
+        ]);
+
+        const statuses = responses
+            .map(response => response.statusCode)
+            .sort();
+
+        expect(statuses).toEqual([201, 400]);
+        expect(availableSeats()).toBe(3);
+    });
+
+    test('cannot book a sold-out event', async () => {
+        const firstBooking = await book(10);
+
+        expect(firstBooking.statusCode).toBe(201);
+
+        const response = await book(1);
+
+        expect(response.statusCode).toBe(400);
+        expect(availableSeats()).toBe(0);
+    });
+
+    test('booking price remains unchanged after event price update',
+        async () => {
+
+        const booking = await book(2);
+
+        expect(booking.statusCode).toBe(201);
+
+        const updated = await request(app)
+            .put(`/api/events/${eventId}`)
+            .set('Authorization', `Bearer ${adminToken}`)
+            .send({ ticket_price: 1000 });
+
+        expect(updated.statusCode).toBe(200);
+
+        const response = await request(app)
+            .get('/api/bookings/me')
+            .set('Authorization', `Bearer ${userToken}`);
+
+        expect(response.statusCode).toBe(200);
+        expect(response.body[0].total_price).toBe(1000);
+    });
+
+    test('users cannot view other customer bookings', async () => {
+        const booking = await book(2);
+
+        expect(booking.statusCode).toBe(201);
+
+        const response = await request(app)
+            .get('/api/bookings/me')
+            .set('Authorization', `Bearer ${otherToken}`);
+
+        expect(response.statusCode).toBe(200);
+        expect(response.body).toHaveLength(0);
+    });
+
+    test('admin can view all bookings', async () => {
+        const booking = await book(2);
+
+        expect(booking.statusCode).toBe(201);
+
+        const response = await request(app)
+            .get('/api/bookings')
+            .set('Authorization', `Bearer ${adminToken}`);
+
+        expect(response.statusCode).toBe(200);
+        expect(response.body).toHaveLength(1);
+    });
+
+    test('customer cannot access admin booking records', async () => {
+        const response = await request(app)
+            .get('/api/bookings')
+            .set('Authorization', `Bearer ${userToken}`);
+
+        expect(response.statusCode).toBe(403);
+    });
+
+    test('cannot delete event with booking history', async () => {
+        const booking = await book(2);
+
+        expect(booking.statusCode).toBe(201);
+
+        const response = await request(app)
+            .delete(`/api/events/${eventId}`)
+            .set('Authorization', `Bearer ${adminToken}`);
+
+        expect(response.statusCode).toBe(409);
+    });
+
+    test('past events are excluded from upcoming events', async () => {
+        db.prepare(`
+            UPDATE events SET event_date = ? WHERE id = ?
+        `).run('2020-01-01T10:00:00.000Z', eventId);
+
+        const response = await request(app)
+            .get('/api/events')
+            .set('Authorization', `Bearer ${userToken}`);
+
+        expect(response.statusCode).toBe(200);
+        expect(response.body).toHaveLength(0);
+    });
+
+    test('filters events by venue, category, price and date',
+        async () => {
+
+        const response = await request(app)
+            .get('/api/events/search')
+            .query({
+                venue: 'Delhi',
+                category: 'Concert',
+                minPrice: 400,
+                maxPrice: 600,
+                startDate: '2035-01-01',
+                endDate: '2035-12-31'
+            })
+            .set('Authorization', `Bearer ${userToken}`);
+
+        expect(response.statusCode).toBe(200);
+        expect(response.body).toHaveLength(1);
+    });
+
 });

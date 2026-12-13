@@ -221,14 +221,15 @@ export default function Home() {
 
                         <div className="relative flex-1">
                             <Search size={20}
-                                className="absolute left-4 top-3.5
-                                    text-gray-500" />
+                                className="absolute left-4 top-1/2
+                                -translate-y-1/2 text-gray-500
+                                      pointer-events-none" />
 
                             <input
                                 name="name"
                                 aria-label="Search event name"
                                 placeholder="Search events by name..."
-                                className="input-field pl-12"
+                                className="input-field search-input"
                                 value={filters.name}
                                 onChange={updateFilter}
                             />

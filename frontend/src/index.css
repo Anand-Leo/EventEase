@@ -107,3 +107,7 @@ a {
 .fade-in {
     animation: fadeIn 0.4s ease-out;
 }
+
+.search-input {
+    padding-left: 48px;
+}

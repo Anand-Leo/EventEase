@@ -1,6 +1,6 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import Home from './pages/Home';
-
+import MyBookings from './pages/MyBookings';
 import { AuthProvider } from './context/AuthContext';
 import Navbar from './components/Navbar';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -39,9 +39,9 @@ export default function App() {
                     } />
 
                     <Route path="/bookings" element={
-                        <ProtectedRoute>
-                            <Placeholder title="My Tickets" />
-                        </ProtectedRoute>
+                         <ProtectedRoute>
+                           <MyBookings />
+                         </ProtectedRoute>
                     } />
 
                     <Route path="/admin" element={

@@ -83,7 +83,7 @@ EventEase/
 ### 1. Clone the Repository
 
 ```bash
-git clone <repository-url>
+git clone <https://github.com/Anand-Leo/EventEase.git>
 cd EventEase
 ```
 

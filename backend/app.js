@@ -1,10 +1,11 @@
 const express = require('express');
 const cors = require('cors');
+
 const authRoutes = require('./routes/auth');
+const eventRoutes = require('./routes/events');
 
 const app = express();
 
-// Middleware
 app.use(cors());
 app.use(express.json());
 
@@ -17,7 +18,8 @@ app.get('/', (req, res) => {
     });
 });
 
-// Authentication routes
+// API routes
 app.use('/api/auth', authRoutes);
+app.use('/api/events', eventRoutes);
 
 module.exports = app;

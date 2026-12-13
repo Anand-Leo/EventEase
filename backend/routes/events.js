@@ -223,4 +223,241 @@ router.get('/search', (req, res) => {
     res.json(events);
 });
 
+// Update event - Admin only
+router.put('/:id', requireAdmin, (req, res) => {
+    try {
+        const existing = db.prepare(
+            'SELECT * FROM events WHERE id = ?'
+        ).get(req.params.id);
+
+        if (!existing) {
+            return res.status(404).json({
+                message: 'Event not found'
+            });
+        }
+
+        const data = {
+            ...existing,
+            ...req.body
+        };
+
+        const validationError = validateEvent(data);
+
+        if (validationError) {
+            return res.status(400).json({
+                message: validationError
+            });
+        }
+
+        db.prepare(`
+            UPDATE events SET
+                event_code = ?,
+                name = ?,
+                venue = ?,
+                category = ?,
+                event_date = ?,
+                ticket_price = ?,
+                seats_available = ?
+            WHERE id = ?
+        `).run(
+            data.event_code.trim().toUpperCase(),
+            data.name.trim(),
+            data.venue.trim(),
+            data.category.trim(),
+            new Date(data.event_date).toISOString(),
+            data.ticket_price,
+            data.seats_available,
+            req.params.id
+        );
+
+        const updatedEvent = db.prepare(
+            'SELECT * FROM events WHERE id = ?'
+        ).get(req.params.id);
+
+        res.json(updatedEvent);
+
+    } catch (error) {
+        if (error.code === 'SQLITE_CONSTRAINT_UNIQUE') {
+            return res.status(409).json({
+                message: 'Event code already exists'
+            });
+        }
+
+        console.error(error);
+
+        res.status(500).json({
+            message: 'Unable to update event'
+        });
+    }
+});
+
+// Delete event - Admin only
+router.delete('/:id', requireAdmin, (req, res) => {
+    const event = db.prepare(
+        'SELECT * FROM events WHERE id = ?'
+    ).get(req.params.id);
+
+    if (!event) {
+        return res.status(404).json({
+            message: 'Event not found'
+        });
+    }
+
+    const booking = db.prepare(`
+        SELECT id FROM bookings
+        WHERE event_id = ?
+        LIMIT 1
+    `).get(req.params.id);
+
+    if (booking) {
+        return res.status(409).json({
+            message: 'Cannot delete an event with booking history'
+        });
+    }
+
+    db.prepare(
+        'DELETE FROM events WHERE id = ?'
+    ).run(req.params.id);
+
+    res.json({
+        message: 'Event deleted successfully'
+    });
+});
+
+// Add available seats - Admin only
+router.post('/:id/add-seats', requireAdmin, (req, res) => {
+    const { seats } = req.body || {};
+
+    if (!Number.isSafeInteger(seats) || seats <= 0) {
+        return res.status(400).json({
+            message: 'Seats must be a positive whole number'
+        });
+    }
+
+    const event = db.prepare(
+        'SELECT * FROM events WHERE id = ?'
+    ).get(req.params.id);
+
+    if (!event) {
+        return res.status(404).json({
+            message: 'Event not found'
+        });
+    }
+
+    if (!Number.isSafeInteger(event.seats_available + seats)) {
+        return res.status(400).json({
+            message: 'Seat limit exceeded'
+        });
+    }
+
+    db.prepare(`
+        UPDATE events
+        SET seats_available = seats_available + ?
+        WHERE id = ?
+    `).run(seats, req.params.id);
+
+    res.json(
+        db.prepare(
+            'SELECT * FROM events WHERE id = ?'
+        ).get(req.params.id)
+    );
+});
+
+// Book tickets
+router.post('/:id/book', (req, res) => {
+    const { tickets } = req.body || {};
+
+    if (!Number.isSafeInteger(tickets) || tickets <= 0) {
+        return res.status(400).json({
+            message: 'Invalid ticket quantity'
+        });
+    }
+
+    const bookTickets = db.transaction(() => {
+        const event = db.prepare(
+            'SELECT * FROM events WHERE id = ?'
+        ).get(req.params.id);
+
+        if (!event) {
+            return {
+                status: 404,
+                message: 'Event not found'
+            };
+        }
+
+        if (new Date(event.event_date) <= new Date()) {
+            return {
+                status: 400,
+                message: 'Event has already started'
+            };
+        }
+
+        if (tickets > event.seats_available) {
+            return {
+                status: 400,
+                message: 'Not enough available seats'
+            };
+        }
+
+        const totalPrice = Math.round(
+            event.ticket_price * tickets * 100
+        ) / 100;
+
+        if (!Number.isFinite(totalPrice)) {
+            return {
+                status: 400,
+                message: 'Invalid total price'
+            };
+        }
+
+        db.prepare(`
+            UPDATE events
+            SET seats_available = seats_available - ?
+            WHERE id = ?
+        `).run(tickets, event.id);
+
+        const result = db.prepare(`
+            INSERT INTO bookings (
+                user_id,
+                event_id,
+                tickets,
+                total_price,
+                status
+            )
+            VALUES (?, ?, ?, ?, 'confirmed')
+        `).run(
+            req.user.id,
+            event.id,
+            tickets,
+            totalPrice
+        );
+
+        return {
+            status: 201,
+            booking: db.prepare(`
+                SELECT * FROM bookings WHERE id = ?
+            `).get(result.lastInsertRowid)
+        };
+    });
+
+    try {
+        const result = bookTickets.immediate();
+
+        if (result.status !== 201) {
+            return res.status(result.status).json({
+                message: result.message
+            });
+        }
+
+        res.status(201).json(result.booking);
+
+    } catch (error) {
+        console.error(error);
+
+        res.status(500).json({
+            message: 'Booking failed'
+        });
+    }
+});
+
 module.exports = router;

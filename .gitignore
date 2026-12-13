@@ -1,11 +1,25 @@
+# Dependencies
 node_modules/
+
+# Environment variables
 .env
 .env.*
 !.env.example
-dist/
-coverage/
+
+# Database files
 *.db
 *.db-shm
 *.db-wal
 *.sqlite
+*.sqlite3
+
+# Build and test files
+dist/
+coverage/
+
+# Logs
 *.log
+
+# System files
+.DS_Store
+Thumbs.db

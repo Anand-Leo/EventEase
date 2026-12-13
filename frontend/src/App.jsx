@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import Home from './pages/Home';
 
 import { AuthProvider } from './context/AuthContext';
 import Navbar from './components/Navbar';
@@ -33,7 +34,7 @@ export default function App() {
 
                     <Route path="/" element={
                         <ProtectedRoute>
-                            <Placeholder title="Explore Events" />
+                            <Home />
                         </ProtectedRoute>
                     } />
 
